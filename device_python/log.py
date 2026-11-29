@@ -1,24 +1,74 @@
+import json
 import logging
 import os
+import sys
 import structlog
 import datetime
 import atexit
+import pymongo
 
-os.makedirs("log", exist_ok=True)
+client = pymongo.MongoClient(
+    "mongodb://127.0.0.1:27017",
+    serverSelectionTimeoutMS=2000,
+    connectTimeoutMS=2000,
+    appname="mikaziiki-deivce-python-logger",
+)
+logs_col = client["mikaziiki"]["device-python-logs"]
+atexit.register(client.close)
 
-start_time = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
+LOCAL_TZ = datetime.timezone(datetime.timedelta(hours=8))  # 东8区
 
-log_file = open(f"log/mika_log_{start_time}.jsonl", "a", encoding="utf-8")
-atexit.register(log_file.close)
+
+try:
+    logs_col.create_index([("timestamp_dt", -1)])
+    logs_col.create_index([("module", 1), ("timestamp_dt", -1)])
+    logs_col.create_index([("level", 1), ("timestamp_dt", -1)])
+except Exception as e:
+    print(f"[mongo-log-init] {e}", file=sys.stderr)
+
+
+class MongoWriter:
+    """structlog 底层 logger，只需要 msg 方法。"""
+
+    def __init__(self, col):
+        self._col = col
+
+    def msg(self, message: str, *args, **kwargs):
+        try:
+            doc: dict = json.loads(message)
+            ts = doc.get("timestamp")
+            if isinstance(ts, str):
+                try:
+                    doc["time"] = datetime.datetime.strptime(ts, TIME_FORMAT).replace(
+                        tzinfo=LOCAL_TZ
+                    )
+                    doc.pop("timestamp")
+                except ValueError:
+                    pass
+            self._col.insert_one(doc)
+        except Exception as e:
+            print(
+                f"[mongo-log-error] {type(e).__name__}: {e} | {message}",
+                file=sys.stderr,
+            )
+
+    log = debug = info = warn = warning = msg
+    fatal = failure = err = error = critical = exception = msg
+
+
+def mongo_logger_factory(*args, **kwargs):
+    return MongoWriter(logs_col)
+
 
 structlog.configure(
     processors=[
         structlog.processors.add_log_level,
-        structlog.processors.TimeStamper(fmt="%Y-%m-%d %H:%M:%S.%f", utc=False),
+        structlog.processors.TimeStamper(fmt=TIME_FORMAT, utc=False),
         structlog.processors.format_exc_info,
         structlog.processors.JSONRenderer(ensure_ascii=False),
     ],
-    logger_factory=structlog.WriteLoggerFactory(file=log_file),
+    logger_factory=mongo_logger_factory,
     wrapper_class=structlog.make_filtering_bound_logger(logging.DEBUG),
 )
 

@@ -46,14 +46,16 @@ class ESP32DeviceBase(Openable):
                 await self.send_command("nvs_get", {"key": "device_name"})
             )["result"]["value"]
         except:
-            logger.exception()
+            # logger.exception()
+            pass
         try:
             system_info = (await self.send_command("system_state_get"))["result"]
             self.system_info["app_version"] = system_info["app_version"]
             self.system_info["build_time"] = system_info["build_time"]
             self.system_info["project_name"] = system_info["project_name"]
         except:
-            logger.exception()
+            # logger.exception()
+            pass
         if self.channel is not None:
             self.system_info["channel"] = self.channel
 
