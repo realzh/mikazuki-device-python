@@ -46,7 +46,7 @@ class ESP32DeviceBase(Openable):
                 await self.send_command("nvs_get", {"key": "device_name"})
             )["result"]["value"]
         except:
-            # logger.exception()
+            logger.warning("get device name fail", serial_number=self.serial_number)
             pass
         try:
             system_info = (await self.send_command("system_state_get"))["result"]
@@ -54,7 +54,7 @@ class ESP32DeviceBase(Openable):
             self.system_info["build_time"] = system_info["build_time"]
             self.system_info["project_name"] = system_info["project_name"]
         except:
-            # logger.exception()
+            logger.exception("can't get system info", serial_number=self.serial_number)
             pass
         if self.channel is not None:
             self.system_info["channel"] = self.channel
@@ -82,7 +82,7 @@ class ESP32DeviceBase(Openable):
                 json_dict = json.loads(json_str)
                 assert isinstance(json_dict, dict)
             except Exception:
-                logger.exception()
+                logger.exception("next line decode error")
                 continue
             type = json_dict.get("type")
             if type == "response":

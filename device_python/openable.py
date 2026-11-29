@@ -1,5 +1,4 @@
 import asyncio
-import traceback
 from typing import Self
 
 from device_python.log import get_logger
@@ -40,7 +39,7 @@ class Openable:
             try:
                 await callback(self)
             except Exception:
-                logger.exception()
+                logger.exception("on close callback error")
         await self.on_close()
 
     async def on_close(self):

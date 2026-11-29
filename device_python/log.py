@@ -21,9 +21,10 @@ LOCAL_TZ = datetime.timezone(datetime.timedelta(hours=8))  # 东8区
 
 
 try:
-    logs_col.create_index([("timestamp_dt", -1)])
-    logs_col.create_index([("module", 1), ("timestamp_dt", -1)])
-    logs_col.create_index([("level", 1), ("timestamp_dt", -1)])
+    logs_col.create_index([("time", -1)])
+    logs_col.create_index([("module", 1), ("time", -1)])
+    logs_col.create_index([("level", 1), ("time", -1)])
+    logs_col.create_index([("event", 1), ("time", -1)])
 except Exception as e:
     print(f"[mongo-log-init] {e}", file=sys.stderr)
 
@@ -69,7 +70,7 @@ structlog.configure(
         structlog.processors.JSONRenderer(ensure_ascii=False),
     ],
     logger_factory=mongo_logger_factory,
-    wrapper_class=structlog.make_filtering_bound_logger(logging.DEBUG),
+    wrapper_class=structlog.make_filtering_bound_logger(logging.INFO),
 )
 
 

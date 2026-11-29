@@ -107,7 +107,7 @@ class MacHubWSDevice(WSDevice):
             try:
                 await self.esp32_device_open()
             except:
-                logger.exception()
+                logger.exception('esp32_device_open error')
             await asyncio.sleep(1)
 
     @action

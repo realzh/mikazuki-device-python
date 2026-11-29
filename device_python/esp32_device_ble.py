@@ -37,11 +37,11 @@ class ESP32DeviceBLE(ESP32DeviceBase):
         self.channel = "ble"
 
     async def on_ble_notify(self, sender, data: bytearray):
+        logger.debug("ble_notify", data=bytes_to_str(data))
         try:
             self.stream_reader.feed_data(bytes(data))
-            logger.debug("ble_notify", data=bytes_to_str(data))
         except:
-            logger.exception()
+            logger.exception("feed_data error", serial_number=self.serial_number)
 
     def on_ble_disconnected(self, bleak_client):
         self.stream_reader.feed_eof()
@@ -93,6 +93,6 @@ class ESP32DeviceBLE(ESP32DeviceBase):
                     await asyncio.sleep(0.1)
                     continue
                 else:
-                    logger.warn('esp32_gatt_busy_max_retry')
+                    logger.warn("esp32_gatt_busy_max_retry")
                     raise
             offset += len(chunk)
