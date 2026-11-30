@@ -23,10 +23,14 @@ class ESP32WSDevice(WSDevice):
         self.serial_number = serial_number
 
     async def on_esp32_event(self, event: dict):
-        name = event.get("name")
-        value = event.get("value")
-        if isinstance(name, str):
-            await self.send_event(name, value)
+
+        await self.send_event(
+            "esp32_event",
+            {
+                "serial_number": self.serial_number,
+                "event": event,
+            },
+        )
 
     async def on_esp32_close(self, esp32_device: ESP32DeviceBase):
         await self.close()
